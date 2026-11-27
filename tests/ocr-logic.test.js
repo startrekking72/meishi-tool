@@ -365,9 +365,21 @@ const CASES = [
     run: async function (env) {
       await tick();
       const fill = env.ev('fillTemplate');
-      return LEGACY_CARDS.map(function (c) { return fill('{salutation}／{occasion}／[[{company} ]][[{title} ]]TEL{phone}／携帯{mobile}／{address}／{email}', c) + '\n' + fill(env.ev('mailTemplate').body, c); });
+      // 本文は 2026-11 に初期のひな形を変えたため、差し込みの動きだけを見るよう、変更前のひな形の本文で確かめる
+      const OLD_BODY = '[[{company}\n]][[{title}　]]{salutation}\n\nお世話になっております。\n[[{myName}でございます。\n]]{occasion}名刺交換をさせていただき、誠にありがとうございました。\n\nお忙しい中お時間をいただき、お話しできましたことを大変嬉しく思っております。\n今後、何かお役に立てることがございましたら、どうぞお気軽にお声がけください。\n\nまずはメールにて御礼申し上げます。\n今後ともどうぞよろしくお願いいたします。\n\n{sender}';
+      return LEGACY_CARDS.map(function (c) { return fill('{salutation}／{occasion}／[[{company} ]][[{title} ]]TEL{phone}／携帯{mobile}／{address}／{email}', c) + '\n' + fill(OLD_BODY, c); });
     },
     stored: true },
+  { group: '既存機能', name: '初期のひな形の名乗り：「先日、〇〇にて名刺交換をさせていただきました西川 尚です。」（交流会名が空なら「先日、名刺交換を…」）', type: 'improve',
+    run: async function (env) {
+      await tick();
+      const fill = env.ev('fillTemplate');
+      const body = env.ev('DEFAULT_TEMPLATE').body;
+      const pick = function (t) { const l = t.split('\n'); const i = l.indexOf('お世話になっております。'); return l.slice(i, i + 3).join('\n'); };
+      return [pick(fill(body, { name: '山田 太郎', eventName: '虎ノ門' })), pick(fill(body, { name: '山田 太郎' }))];
+    },
+    expect: ['お世話になっております。\n先日、虎ノ門にて名刺交換をさせていただきました西川 尚です。\nその節は誠にありがとうございました。',
+             'お世話になっております。\n先日、名刺交換をさせていただきました西川 尚です。\nその節は誠にありがとうございました。'] },
   { group: '既存機能', name: '保存前の形式チェック（桁数・携帯の先頭・郵便番号と都道府県）', type: 'keep',
     run: function (env) {
       const f = env.ev('checkFormats');
