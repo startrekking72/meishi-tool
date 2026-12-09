@@ -61,6 +61,16 @@
   .intro { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
   .intro p { margin: 0 0 10px; font-size: 14px; line-height: 1.9; }
   .intro p:last-child { margin-bottom: 0; }
+  .vitalist { margin: 14px 0 0; border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; }
+  .vitalist summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--accent-dark); }
+  .vitalist[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .vitalist h3 { margin: 16px 0 8px; font-size: 14px; color: var(--accent-dark); }
+  .vitalist p, .vitalist li { font-size: 14px; line-height: 1.9; }
+  .vitalist p { margin: 0 0 10px; }
+  .vitalist ol, .vitalist ul { margin: 0 0 10px; padding-left: 1.4em; }
+  .vitalist li { margin-bottom: 6px; }
+  .vitalist .source { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; }
+  .vitalist .source a { color: var(--sub); }
   .contact-rows { margin: 18px 0 0; font-size: 14px; }
   .contact-rows a { color: var(--text); overflow-wrap: anywhere; }
   .contact-rows div { margin: 4px 0; display: flex; gap: 8px; }
@@ -109,6 +119,27 @@
     <div class="intro" id="pIntro" hidden>
       <h2>自己紹介</h2>
     </div>
+    <details class="vitalist" id="pVitalist">
+      <summary>バイタリストとは</summary>
+      <p>バイタリストとは、「生命と健康は善いもの」と考え、老化と死を人類最大の問題として、その克服を目指す人のことです。アメリカでは「バイタリスト宣言」として広まりつつある考え方です。</p>
+      <h3>バイタリスト宣言</h3>
+      <ol>
+        <li>生命と健康は善いものである。死は人類にとって最大の問題であり、老化はその主な原因である。</li>
+        <li>老化は計り知れない苦しみをもたらす。そして、老化を克服することは科学的に十分ありうる。</li>
+        <li>人類は、老化から自由になることをできるだけ早く実現するために、必要な資源を投じるべきである。</li>
+        <li>私は、健康なまま限りなく長く生きられる未来の実現に、自ら取り組む。あるいは、取り組む人を支える。</li>
+        <li>私は、老化と死に立ち向かうというメッセージを伝えていく。</li>
+      </ol>
+      <p class="source">原文：Vitalism Foundation「<a href="https://vitalismfoundation.org/vitalist-declaration" target="_blank" rel="noopener">The Vitalist Declaration</a>」／日本語訳：日本バイタリスト協会</p>
+      <h3>日本バイタリスト協会の主張</h3>
+      <ul>
+        <li><b>まずは不老不死に全力を。</b>宇宙開発や、葬儀・お墓など死んだ後のことにお金をかけるより先に、生き続けるための研究と技術に社会の力を注ぐべきです。</li>
+        <li><b>老化は「仕方のないこと」ではありません。</b>老化は克服すべき課題であり、あきらめる理由はどこにもありません。</li>
+        <li><b>技術で人間の限界を越えていく。</b>AI、再生医療、遺伝子技術、脳とコンピューターをつなぐ技術などで、体と心の限界を越えていくこと（トランスヒューマニズム）を前向きに受け入れます。</li>
+        <li><b>不老死労。</b>不老不死と不労所得によって、年齢にもお金にも縛られず、学び、働き、楽しみ続けられる人生を目指します。</li>
+        <li><b>一人ひとりができることから。</b>新しい知見を学び、自分の健康を守り、技術の進歩を支え、このメッセージを広げていきます。</li>
+      </ul>
+    </details>
     <div class="contact-rows" id="contactRows" hidden></div>
   </section>
 
@@ -145,6 +176,7 @@
     intro: [
       '有限会社アークリー代表の西川尚です。「明日しよう」の名前で活動しています。',
       'AIプレゼンターとして、25年以上続けている物販の仕事やイベント、そして暮らしにAIを活かす方法をお伝えしています。出版や、長寿社会への取り組みにも力を入れています。',
+      '日本バイタリスト協会の代表会員としても活動しています。宇宙開発や葬儀にお金をかけるより、まずは不老不死を全力で目指すべきだと、以前から訴えてきました。',
       '合言葉は「不老死労」。不老不死と不労所得を目指す活動・思想を表しています。年齢を重ねても、学び、働き、楽しみ続けられる社会を目指しています。',
       'この名刺管理ツールも、AIと一緒に自分で作りました。お気軽にお声がけください。'
     ],
