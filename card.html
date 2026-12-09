@@ -58,6 +58,9 @@
     letter-spacing: 0.12em;
   }
   .activities { margin: 8px 0 0; font-size: 14px; line-height: 1.8; }
+  .intro { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+  .intro p { margin: 0 0 10px; font-size: 14px; line-height: 1.9; }
+  .intro p:last-child { margin-bottom: 0; }
   .contact-rows { margin: 18px 0 0; font-size: 14px; }
   .contact-rows a { color: var(--text); overflow-wrap: anywhere; }
   .contact-rows div { margin: 4px 0; display: flex; gap: 8px; }
@@ -103,6 +106,9 @@
     </div>
     <p class="tagline" id="pTagline"></p>
     <p class="activities" id="pActivities"></p>
+    <div class="intro" id="pIntro" hidden>
+      <h2>自己紹介</h2>
+    </div>
     <div class="contact-rows" id="contactRows" hidden></div>
   </section>
 
@@ -135,6 +141,13 @@
     title: '代表／AIプレゼンター',
     tagline: '不老死労',
     activities: 'AI活用・出版・長寿社会への取り組み',
+    // 自己紹介。1つの '…' が1段落になる。空の [] にするとページに出ない
+    intro: [
+      '有限会社アークリー代表の西川尚です。「明日しよう」の名前で活動しています。',
+      'AIプレゼンターとして、25年以上続けている物販の仕事やイベント、そして暮らしにAIを活かす方法をお伝えしています。出版や、長寿社会への取り組みにも力を入れています。',
+      '合言葉は「不老死労」。不老不死と不労所得を目指す活動と思想を表しています。年齢を重ねても、学び、働き、楽しみ続けられる社会を目指しています。',
+      'この名刺管理ツールも、AIと一緒に自分で作りました。お気軽にお声がけください。'
+    ],
     phone: '',
     email: 'arcly4@gmail.com',
     lineUrl: '',     // LINE公式アカウント
@@ -158,6 +171,16 @@
   }
   setText('pTagline', PROFILE.tagline);
   setText('pActivities', PROFILE.activities);
+  (function () {
+    var box = document.getElementById('pIntro');
+    var paras = (PROFILE.intro || []).filter(function (t) { return t; });
+    paras.forEach(function (t) {
+      var p = document.createElement('p');
+      p.textContent = t;
+      box.appendChild(p);
+    });
+    box.hidden = !paras.length;
+  })();
 
   function isWebUrl(url) { return /^https:\/\//.test(url); }
   function setLink(id, url) {
