@@ -1,4 +1,5 @@
 # GitHub Pages（Jekyll）の設定。
-# tests フォルダはリポジトリには置くが、公開サイトには含めない。
+# tests と apps-script（スプレッドシート側に貼るコード）はリポジトリには置くが、公開サイトには含めない。
 exclude:
   - tests
+  - apps-script
