@@ -345,8 +345,12 @@ const CASES = [
     },
     stored: true },
   // 建物名・URLの列は新しく足したもの。旧データの名刺では空なので、その列を除いて従来と同じかを比べる
-  { group: '既存機能', name: 'CSV書き出しの内容（足した「建物名」「URL」の列を除く）', type: 'keep',
-    run: async function (env) { await tick(); env.fire('exportCsvBtn', 'click'); return scrub(env.blobs.map(function (b) { return b.type + '\n' + dropCsvColumn(dropCsvColumn(b.text, '建物名'), 'URL'); }).join('\n')); },
+  { group: '既存機能', name: 'CSV書き出しの内容（足した「建物名」「URL」と分類の列を除く）', type: 'keep',
+    run: async function (env) {
+      await tick(); env.fire('exportCsvBtn', 'click');
+      const added = ['建物名', 'URL', 'ジャンル', '関係性', '重要度', '興味・タグ', '次のアクション', '次回連絡日'];
+      return scrub(env.blobs.map(function (b) { return b.type + '\n' + added.reduce(function (t, col) { return dropCsvColumn(t, col); }, b.text); }).join('\n'));
+    },
     stored: true },
   { group: '既存機能', name: 'JSON書き出しの内容', type: 'keep',
     run: async function (env) { await tick(); env.fire('exportBtn', 'click'); return env.blobs.map(function (b) { return b.type + '\n' + b.text; }).join('\n'); },
@@ -847,7 +851,71 @@ const CASES = [
         差し込み: env.ev('fillTemplate')('{url}', saved[0]), 警告: env.alerts };
     },
     expect: { 保存: ['https://sample.co.jp', 'javascript:alert(1)'], リンク: ['<a href="https://sample.co.jp"'], CSV: ['"https://sample.co.jp"', '"javascript:alert(1)"'],
-      差し込み: 'https://sample.co.jp', 警告: [] } }
+      差し込み: 'https://sample.co.jp', 警告: [] } },
+  // ---- 分類（ジャンル・関係性など）と、スプレッドシート（名刺データベース）への送信 ----
+  { group: '分類とスプレッドシート連携', name: '分類を入れて保存すると名刺に残り、一覧に表示され、分類で絞り込める', type: 'improve',
+    run: async function (env) {
+      await tick();
+      setForm(env, { name: '分類 一郎', company: 'AI株式会社', genre: 'IT・Web・AI', relation: '見込み客', priority: 'A すぐ連絡', tags: 'AI、出版', nextAction: '資料を送る', nextDate: '2026-12-20' });
+      env.fire('saveBtn', 'click');
+      await tick();
+      const saved = JSON.parse(env.store[STORAGE_KEY]).filter(function (c) { return c.name === '分類 一郎'; })[0];
+      const old = JSON.parse(env.store[STORAGE_KEY]).filter(function (c) { return c.id === 'c_1_old'; })[0];
+      env.el('classFilter').value = 'tags:出版';
+      env.fire('classFilter', 'change');
+      const list = env.el('cardList').innerHTML;
+      return {
+        保存された分類: [saved.genre, saved.relation, saved.priority, saved.tags, saved.nextAction, saved.nextDate],
+        分類のない古い名刺に空の項目を足さない: ['genre', 'relation', 'priority', 'tags', 'nextAction', 'nextDate'].filter(function (f) { return f in old; }),
+        絞り込みの選択肢: env.el('classFilter').innerHTML.indexOf('興味・タグ：出版（1件）') !== -1 && env.el('classFilter').innerHTML.indexOf('まだ分類していない名刺（2件）') !== -1,
+        絞り込み後: ['分類 一郎', '旧 太郎', '新 花子'].filter(function (n) { return list.indexOf(n) !== -1; }),
+        タグの表示: list.indexOf('#出版') !== -1 && list.indexOf('重要度 A すぐ連絡') !== -1
+      };
+    },
+    expect: { 保存された分類: ['IT・Web・AI', '見込み客', 'A すぐ連絡', 'AI、出版', '資料を送る', '2026-12-20'], 分類のない古い名刺に空の項目を足さない: [],
+      絞り込みの選択肢: true, 絞り込み後: ['分類 一郎'], タグの表示: true },
+    stored: true },
+  { group: '分類とスプレッドシート連携', name: '受け口のURLは Google の Apps Script のものだけ保存できる', type: 'improve',
+    run: async function (env) {
+      await tick();
+      env.el('sheetUrl').value = 'https://example.com/collect';
+      env.el('sheetKey').value = 'abcdefgh1234';
+      env.fire('sheetSaveBtn', 'click');
+      const bad = env.store['dejiina_meishi_tool_sheet_conf'] || null;
+      env.el('sheetUrl').value = 'https://script.google.com/macros/s/AKfy_test-123/exec';
+      env.fire('sheetSaveBtn', 'click');
+      return { 違うURL: bad, 警告の数: env.alerts.length, 保存: JSON.parse(env.store['dejiina_meishi_tool_sheet_conf']).url };
+    },
+    expect: { 違うURL: null, 警告の数: 1, 保存: 'https://script.google.com/macros/s/AKfy_test-123/exec' } },
+  { group: '分類とスプレッドシート連携', name: 'スプレッドシートへ送る：写真とメール本文は送らず、送ったあとは変わった名刺と変わった分類だけ送る', type: 'improve',
+    run: async function (env) {
+      await tick();
+      env.store['dejiina_meishi_tool_sheet_conf'] = JSON.stringify({ url: 'https://script.google.com/macros/s/AKfy_test-123/exec', key: 'abcdefgh1234', auto: false });
+      env.ev("window.__sent = []; window.fetch = function (u, o) { var b = JSON.parse(o.body); __sent.push({ u: u, ct: o.headers['Content-Type'], b: b }); return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, added: b.cards.length, updated: 0 }); } }); }");
+      env.fire('sheetSendBtn', 'click');
+      await tick(); await tick();
+      const first = env.ev('__sent')[0];
+      const status1 = env.el('status').textContent;
+      env.fire('sheetSendBtn', 'click');   // すべて送ってあるので、確認のうえ全件をもう一度送る
+      await tick(); await tick();
+      env.ev("cards[1].relation = '見込み客'; cards[1].updatedAt = Date.now() + 1000;");
+      env.fire('sheetSendBtn', 'click');
+      await tick(); await tick();
+      const sent = env.ev('__sent');
+      const third = sent[2];
+      return {
+        送り先: first.u, 形式: first.ct, 種類: first.b.kind, 合言葉: first.b.key, 件数: first.b.cards.length,
+        送らない項目: first.b.cards.some(function (c) { return 'photo' in c || 'mailBody' in c || 'mailTo' in c || 'photoOriginal' in c; }),
+        初回の分類: first.b.cards.map(function (c) { return c.cls; }),
+        結果の表示: status1,
+        全件の再送: sent[1].b.cards.length,
+        更新後に送った名刺: third.b.cards.map(function (c) { return c.id; }), 更新後の分類: third.b.cards[0].cls
+      };
+    },
+    expect: { 送り先: 'https://script.google.com/macros/s/AKfy_test-123/exec', 形式: 'text/plain;charset=utf-8', 種類: 'meishi-to-sheet', 合言葉: 'abcdefgh1234', 件数: 2,
+      送らない項目: false, 初回の分類: [{}, {}], 結果の表示: 'スプレッドシートに送りました（新しく 2 件、更新 0 件）', 全件の再送: 2,
+      更新後に送った名刺: ['c_2_new'], 更新後の分類: { relation: '見込み客' } },
+    stored: true }
 ];
 
 // CSV（すべての値を "" で囲んだ形）から、見出しが name の列を取り除く。その列がなければそのまま返す

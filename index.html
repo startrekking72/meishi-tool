@@ -88,7 +88,24 @@
     font-family: inherit;
     outline: none;
   }
-  input:focus, textarea:focus { border-color: var(--accent); }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--chip);
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  .class-head { grid-column: 1 / -1; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px; font-weight: 700; color: var(--accent-dark); }
+  .class-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .class-chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #eef2f8; color: #34495e; }
+  .class-chip.pri-a { background: #fbe3e0; color: #a33b28; }
+  .class-chip.due { background: #fdebd3; color: #8a5a12; }
+  .sheet-ok { color: var(--ok); }
   input.needs-check { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(211, 84, 58, 0.22); }
   input.has-candidates { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(194, 136, 63, 0.22); }
   textarea { resize: vertical; min-height: 60px; line-height: 1.6; }
@@ -427,6 +444,32 @@
         <label>会話メモ</label>
         <textarea id="f_memo" placeholder="話した内容や紹介経緯など"></textarea>
       </div>
+      <div class="class-head">分類（あとで探したり絞り込んだりするための項目です。空欄のままでも保存できます）</div>
+      <div class="field">
+        <label>ジャンル（業種）</label>
+        <select id="f_genre"></select>
+      </div>
+      <div class="field">
+        <label>関係性</label>
+        <select id="f_relation"></select>
+      </div>
+      <div class="field">
+        <label>重要度</label>
+        <select id="f_priority"></select>
+      </div>
+      <div class="field">
+        <label>次回連絡日</label>
+        <input type="date" id="f_nextDate">
+      </div>
+      <div class="field full">
+        <label>興味・タグ（読点やカンマで区切って複数入れられます）</label>
+        <input type="text" id="f_tags" list="tagList" placeholder="AI、出版、長寿 など">
+        <datalist id="tagList"></datalist>
+      </div>
+      <div class="field full">
+        <label>次のアクション</label>
+        <input type="text" id="f_nextAction" placeholder="資料を送る、来月のセミナーに誘う など">
+      </div>
     </div>
     <div class="form-actions main-actions">
       <button class="btn-primary btn-big" id="saveBtn">保存する</button>
@@ -436,6 +479,7 @@
   </section>
 
   <div class="toolbar">
+    <button id="sheetSendBtn">スプレッドシートへ送る</button>
     <button id="dashBtn">ダッシュボードへ送る</button>
     <button id="exportBtn">JSONで書き出す（写真つき）</button>
     <button id="exportCsvBtn">CSVで書き出す</button>
@@ -445,6 +489,34 @@
     </label>
     <button class="btn-danger" id="clearBtn">全部消す</button>
   </div>
+
+  <details class="panel details-panel" id="sheetPanel">
+    <summary>スプレッドシート連携（名刺データベース）の設定</summary>
+    <div class="form-grid" style="margin-top:12px;">
+      <div class="field full">
+        <label>受け口のURL（Googleスプレッドシートの Apps Script を「ウェブアプリ」として公開したときのURL）</label>
+        <input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off">
+      </div>
+      <div class="field full">
+        <label>合言葉（受け口のコードに書いた合言葉と同じもの）</label>
+        <input type="text" id="sheetKey" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <label class="check-row field full">
+        <input type="checkbox" id="sheetAuto">
+        名刺を保存・更新したら、自動でスプレッドシートへ送る
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="sheetSaveBtn">設定を保存</button>
+      <button id="sheetTestBtn">つながるか確かめる</button>
+    </div>
+    <div class="hint" id="sheetStateHint"></div>
+    <div class="hint">
+      送るのは、氏名・会社名・部署・役職・電話・携帯・メール・住所・建物名・URL・交換日・交流会名・会話メモ・分類の項目と、お礼メールの下書き日時です。写真とお礼メールの本文は送りません。<br>
+      送り先は、ここに設定したURL（ご自身のGoogleスプレッドシート）だけです。URLと合言葉はこの端末のブラウザにだけ保存されます。<br>
+      「スプレッドシートへ送る」は、まだ送っていない名刺と、送ったあとに更新した名刺だけを送ります。スプレッドシート側で直した分類は、ツール側でその項目を変えない限り上書きしません。ツールで名刺を削除しても、スプレッドシートの行は残ります。
+    </div>
+  </details>
 
   <details class="panel details-panel">
     <summary>お礼メールのひな形を編集</summary>
@@ -478,7 +550,8 @@
   </details>
 
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="氏名・会社名・役職・交流会名・メモなどで検索">
+    <input type="text" id="searchInput" placeholder="氏名・会社名・役職・交流会名・メモ・分類などで検索">
+    <select id="classFilter" style="margin-top:8px;"><option value="">分類で絞り込む（すべて表示）</option></select>
     <label class="check-row">
       <input type="checkbox" id="unsentOnly">
       お礼メールの下書きをまだ開いていない名刺だけ表示
@@ -572,7 +645,7 @@
     </div>
   </div>
   <div class="hint">
-    ・入力内容と写真はこの端末のブラウザ内（IndexedDB）に保存されます（他のサイトやサーバーには送信されません）。ブラウザを閉じたり端末を再起動しても残ります。<br>
+    ・入力内容と写真はこの端末のブラウザ内（IndexedDB）に保存されます。ブラウザを閉じたり端末を再起動しても残ります。「スプレッドシート連携」を設定した場合だけ、写真とお礼メールの本文を除く内容を、設定したご自身のGoogleスプレッドシートに送ります。それ以外のサイトやサーバーには送信されません。<br>
     ・写真は保存容量を圧迫しないよう自動で縮小・圧縮してから保存されます。<br>
     ・読み取りの精度を上げるには、名刺を画面いっぱいに、真上から、影や照り返しが入らないように撮ってください。<br>
     ・「写真から自動読み取り(OCR)」は端末内(ブラウザ内)で処理され、写真そのものはどこにも送信されません。ただし読み取りエンジンの初回ダウンロードにインターネット接続が必要です。判別できなかった項目は空欄のままになります。読み取り精度は写真の鮮明さに左右されるため、結果は必ず確認してください。<br>
@@ -582,7 +655,7 @@
   </div>
 </main>
 
-<footer>名刺データは端末のブラウザ内だけに保存されます。ブラウザのデータを消去すると内容も消えるため、大事なデータは定期的に書き出して保存してください。</footer>
+<footer>名刺データは端末のブラウザ内に保存されます（スプレッドシート連携を設定した場合は、ご自身のスプレッドシートにも送られます）。ブラウザのデータを消去すると内容も消えるため、大事なデータは定期的に書き出して保存してください。</footer>
 
 <script src="qrcode.js"></script>
 <script>
@@ -630,6 +703,15 @@
   var dashBtn = document.getElementById('dashBtn');
   var DASH_SENT_KEY = 'dejiina_meishi_tool_dashboard_sent';
   var exportCsvBtn = document.getElementById('exportCsvBtn');
+  var sheetSendBtn = document.getElementById('sheetSendBtn');
+  var sheetUrlInput = document.getElementById('sheetUrl');
+  var sheetKeyInput = document.getElementById('sheetKey');
+  var sheetAutoChk = document.getElementById('sheetAuto');
+  var sheetStateHint = document.getElementById('sheetStateHint');
+  var classFilter = document.getElementById('classFilter');
+  var tagList = document.getElementById('tagList');
+  var SHEET_CONF_KEY = 'dejiina_meishi_tool_sheet_conf';
+  var SHEET_SENT_KEY = 'dejiina_meishi_tool_sheet_sent';
   var clearBtn = document.getElementById('clearBtn');
   var importInput = document.getElementById('importInput');
   var photoInput = document.getElementById('f_photoInput');
@@ -672,6 +754,17 @@
   var currentMailCard = null;
 
   var fields = ['name', 'company', 'department', 'title', 'phone', 'mobile', 'email', 'address', 'building', 'url', 'metDate', 'eventName', 'memo'];
+  // 分類の項目（あとで探す・絞り込むためのもの）。入力したときだけ名刺のデータに持たせる
+  var CLASS_FIELDS = ['genre', 'relation', 'priority', 'tags', 'nextAction', 'nextDate'];
+  var CLASS_LABELS = { genre: 'ジャンル', relation: '関係性', priority: '重要度', tags: '興味・タグ', nextAction: '次のアクション', nextDate: '次回連絡日' };
+  var CLASS_OPTIONS = {
+    genre: ['IT・Web・AI', '製造・メーカー', '小売・物販・EC', '卸・商社', '不動産・建設', '士業・コンサル', '金融・保険', '医療・介護・健康',
+      '美容・ウェルネス', '教育・研修・講師', '飲食・食品', 'メディア・出版・広告', 'イベント・コミュニティ', '人材・採用', '行政・団体・NPO',
+      '個人事業・フリーランス', 'その他'],
+    relation: ['見込み客', '協業・パートナー候補', '取引先・仕入れ先', '講師・メンター', '学び仲間・情報交換', '紹介してくれる人', '友人・知人', 'その他'],
+    priority: ['A すぐ連絡', 'B 折を見て連絡', 'C つながりを保つ']
+  };
+  fields = fields.concat(CLASS_FIELDS);
   var currentPhotoDataUrl = '';
   var ocrSourceImage = null;
   // 補正・回転する前の写真。補正後の写真（currentPhotoDataUrl）とは別に残す
@@ -703,6 +796,21 @@
     });
   }
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function buildClassSelects() {
+    Object.keys(CLASS_OPTIONS).forEach(function (f) {
+      var el = document.getElementById('f_' + f);
+      el.innerHTML = '<option value="">（未選択）</option>' + CLASS_OPTIONS[f].map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('');
+    });
+  }
+  // 一覧にない値（スプレッドシートで足した分類など）の名刺を編集しても消えないよう、選択肢を足してから選ぶ
+  function setSelectValue(f, value) {
+    var el = document.getElementById('f_' + f);
+    if (value && el.options && !Array.prototype.some.call(el.options, function (o) { return o.value === value; })) {
+      var opt = document.createElement('option'); opt.value = value; opt.textContent = value; el.appendChild(opt);
+    }
+    el.value = value || '';
+  }
+  function splitTags(s) { return String(s || '').split(/[,、，\s]+/).map(function (t) { return t.trim(); }).filter(Boolean); }
   function lsSet(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* 保存できない環境では無視 */ } }
 
   // ---- 保存（IndexedDB。使えない環境だけ従来の localStorage に保存） ----
@@ -3209,6 +3317,7 @@
 
   function fillForm(card) {
     fields.forEach(function (f) { document.getElementById('f_' + f).value = card[f] || ''; });
+    Object.keys(CLASS_OPTIONS).forEach(function (f) { setSelectValue(f, card[f] || ''); });
     clearNeedsCheck();
     ocrUsed = false;
     editingId = card.id;
@@ -3238,6 +3347,18 @@
     if (unsentOnly.checked) {
       list = list.filter(function (c) { return !c.mailOpenedAt; });
     }
+    renderClassFilter();
+    var cf = classFilter.value;
+    if (cf) {
+      var sep = cf.indexOf(':');
+      var cfField = cf.slice(0, sep), cfValue = cf.slice(sep + 1);
+      list = list.filter(function (c) {
+        if (cfField === 'tags') return splitTags(c.tags).indexOf(cfValue) !== -1;
+        if (cfField === 'none') return !c.genre && !c.relation && !c.priority;
+        if (cfField === 'due') return !!c.nextDate && c.nextDate <= todayStr();
+        return (c[cfField] || '') === cfValue;
+      });
+    }
 
     var events = [];
     cards.forEach(function (c) { if (c.eventName && events.indexOf(c.eventName) === -1) events.push(c.eventName); });
@@ -3260,6 +3381,7 @@
       if (c.metDate) rows += '<div class="card-row"><span class="k">交換日</span><span>' + esc(c.metDate) + '</span></div>';
       if (c.eventName) rows += '<div class="card-row"><span class="k">交流会</span><span>' + esc(c.eventName) + '</span></div>';
       var memo = c.memo ? '<div class="card-memo">' + esc(c.memo) + '</div>' : '';
+      memo += classChips(c);
       var thumb = (c.photo ? '<img class="card-thumb" src="' + esc(c.photo) + '" alt="' + esc(c.name || '名刺') + 'の写真">' : '') +
         (c.photoBack ? '<img class="card-thumb" src="' + esc(c.photoBack) + '" alt="' + esc(c.name || '名刺') + 'の写真（裏面）">' : '');
       var badge = c.mailOpenedAt
@@ -3392,6 +3514,7 @@
     // 建物名も、入力したとき（と、消すとき）だけ持たせる
     if (!v.building && !(existing && existing.building)) delete v.building;
     if (!v.url && !(existing && existing.url)) delete v.url;
+    CLASS_FIELDS.forEach(function (f) { if (!v[f] && !(existing && existing[f])) delete v[f]; });
     if (back.photo || (existing && existing.photoBack)) {
       v.photoBack = back.photo;
       v.photoBackOriginal = (back.original && back.original !== back.photo) ? back.original : '';
@@ -3411,6 +3534,7 @@
       lsSet(LAST_EVENT_KEY, v.eventName);
       clearForm();
       afterChange(message);
+      if (sheetConf().auto && sheetConf().url) sendToSheet({ quiet: true, prefix: message });
     }).catch(saveFailed).then(function () { saveBtn.disabled = false; });
   }
 
@@ -3482,7 +3606,8 @@
     var columns = [
       ['氏名', 'name'], ['会社名', 'company'], ['部署', 'department'], ['役職', 'title'],
       ['電話番号', 'phone'], ['携帯電話番号', 'mobile'], ['メールアドレス', 'email'], ['住所', 'address'], ['建物名', 'building'], ['URL', 'url'],
-      ['名刺交換日', 'metDate'], ['交流会名', 'eventName'], ['会話メモ', 'memo']
+      ['名刺交換日', 'metDate'], ['交流会名', 'eventName'], ['会話メモ', 'memo'],
+      ['ジャンル', 'genre'], ['関係性', 'relation'], ['重要度', 'priority'], ['興味・タグ', 'tags'], ['次のアクション', 'nextAction'], ['次回連絡日', 'nextDate']
     ];
     var header = columns.map(function (c) { return csvCell(c[0]); }).concat([csvCell('お礼メール下書き日時'), csvCell('登録日時'), csvCell('更新日時')]);
     var rows = cards.slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }).map(function (card) {
@@ -3530,6 +3655,7 @@
           };
           if (item.building) card.building = item.building;
           if (item.url) card.url = item.url;
+          CLASS_FIELDS.forEach(function (f) { if (item[f]) card[f] = String(item[f]); });
           // 裏面の写真は、ある名刺だけ持たせる（片面だけの名刺は従来と同じ形）
           if (item.photoBack) {
             card.photoBack = item.photoBack;
@@ -3558,6 +3684,143 @@
     readEmail: readEmail, refineForField: refineForField, findGraphics: findGraphics, invertDarkRegions: invertDarkRegions,
     mergeSides: mergeSides
   };
+
+  // ---- 分類の表示と絞り込み ----
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function classChips(c) {
+    var chips = [];
+    if (c.genre) chips.push('<span class="class-chip">' + esc(c.genre) + '</span>');
+    if (c.relation) chips.push('<span class="class-chip">' + esc(c.relation) + '</span>');
+    if (c.priority) chips.push('<span class="class-chip' + (/^A/.test(c.priority) ? ' pri-a' : '') + '">重要度 ' + esc(c.priority) + '</span>');
+    splitTags(c.tags).forEach(function (t) { chips.push('<span class="class-chip">#' + esc(t) + '</span>'); });
+    if (c.nextDate) chips.push('<span class="class-chip' + (c.nextDate <= todayStr() ? ' due' : '') + '">次回連絡 ' + esc(c.nextDate) + '</span>');
+    var html = chips.length ? '<div class="class-chips">' + chips.join('') + '</div>' : '';
+    if (c.nextAction) html += '<div class="card-row"><span class="k">次の一手</span><span>' + esc(c.nextAction) + '</span></div>';
+    return html;
+  }
+  function renderClassFilter() {
+    var current = classFilter.value;
+    var groups = { genre: [], relation: [], priority: [], tags: [] };
+    var noneCount = 0, dueCount = 0;
+    cards.forEach(function (c) {
+      ['genre', 'relation', 'priority'].forEach(function (f) { if (c[f] && groups[f].indexOf(c[f]) === -1) groups[f].push(c[f]); });
+      splitTags(c.tags).forEach(function (t) { if (groups.tags.indexOf(t) === -1) groups.tags.push(t); });
+      if (!c.genre && !c.relation && !c.priority) noneCount++;
+      if (c.nextDate && c.nextDate <= todayStr()) dueCount++;
+    });
+    tagList.innerHTML = groups.tags.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+    var html = '<option value="">分類で絞り込む（すべて表示）</option>';
+    if (dueCount) html += '<option value="due:">次回連絡日が今日まで（' + dueCount + '件）</option>';
+    if (noneCount) html += '<option value="none:">まだ分類していない名刺（' + noneCount + '件）</option>';
+    ['genre', 'relation', 'priority', 'tags'].forEach(function (f) {
+      groups[f].sort().forEach(function (v) {
+        var n = cards.filter(function (c) { return f === 'tags' ? splitTags(c.tags).indexOf(v) !== -1 : c[f] === v; }).length;
+        html += '<option value="' + esc(f + ':' + v) + '">' + esc(CLASS_LABELS[f] + '：' + v) + '（' + n + '件）</option>';
+      });
+    });
+    classFilter.innerHTML = html;
+    classFilter.value = current;
+    if (classFilter.value !== current) classFilter.value = '';
+  }
+  classFilter.addEventListener('change', render);
+
+  // ---- スプレッドシート（名刺データベース）へ送る（写真とお礼メールの本文は含めない） ----
+  // 送り先は Google の Apps Script のウェブアプリだけに限る（打ち間違いで別のサイトに送らないため）
+  var SHEET_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  var SHEET_CARD_FIELDS = ['name', 'company', 'department', 'title', 'phone', 'mobile', 'email', 'address', 'building', 'url', 'metDate', 'eventName', 'memo'];
+  function sheetConf() {
+    try { var c = JSON.parse(lsGet(SHEET_CONF_KEY) || '{}') || {}; return { url: c.url || '', key: c.key || '', auto: !!c.auto }; }
+    catch (e) { return { url: '', key: '', auto: false }; }
+  }
+  function sheetSent() { try { return JSON.parse(lsGet(SHEET_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function sheetPending() {
+    var sent = sheetSent();
+    return cards.filter(function (c) { return !sent[c.id] || (c.updatedAt || 0) > (sent[c.id].at || 0); });
+  }
+  function showSheetState() {
+    var conf = sheetConf();
+    sheetUrlInput.value = conf.url; sheetKeyInput.value = conf.key; sheetAutoChk.checked = conf.auto;
+    if (!conf.url) { sheetStateHint.textContent = 'まだ設定されていません。'; return; }
+    var pending = sheetPending().length;
+    sheetStateHint.textContent = '設定済みです。' + (pending ? 'まだ送っていない名刺・送ったあとに更新した名刺が ' + pending + ' 件あります。' : 'すべての名刺を送ってあります。');
+  }
+  // 分類は、前回送ったときから変わった項目だけ送る（スプレッドシート側で直した分類を上書きしないため）
+  function sheetCardPayload(c, sentEntry) {
+    var out = { id: c.id, createdAt: c.createdAt || 0, updatedAt: c.updatedAt || 0, mailOpenedAt: c.mailOpenedAt || 0, cls: {} };
+    SHEET_CARD_FIELDS.forEach(function (f) { out[f] = c[f] || ''; });
+    var prev = sentEntry && sentEntry.cls;
+    CLASS_FIELDS.forEach(function (f) {
+      var cur = c[f] || '';
+      if (prev ? cur !== (prev[f] || '') : !!cur) out.cls[f] = cur;
+    });
+    return out;
+  }
+  var sheetBusy = false;
+  function sendToSheet(opts) {
+    opts = opts || {};
+    var conf = sheetConf();
+    if (!conf.url || !conf.key) {
+      if (!opts.quiet) { document.getElementById('sheetPanel').open = true; setStatus('先に「スプレッドシート連携の設定」で受け口のURLと合言葉を保存してください'); }
+      return Promise.resolve();
+    }
+    if (sheetBusy) return Promise.resolve();
+    var sent = sheetSent();
+    var list = opts.all ? cards.slice() : sheetPending();
+    if (list.length === 0) { if (!opts.quiet) setStatus('スプレッドシートへ送る名刺はありません（すべて送ってあります）'); return Promise.resolve(); }
+    if (typeof fetch !== 'function') { setStatus('このブラウザではスプレッドシートへ送れません'); return Promise.resolve(); }
+    sheetBusy = true; sheetSendBtn.disabled = true;
+    setStatus((opts.prefix ? opts.prefix + '。' : '') + 'スプレッドシートへ ' + list.length + ' 件送っています…');
+    var batches = [];
+    for (var i = 0; i < list.length; i += 40) batches.push(list.slice(i, i + 40));
+    var added = 0, updated = 0;
+    var chain = Promise.resolve();
+    batches.forEach(function (batch) {
+      chain = chain.then(function () {
+        var body = JSON.stringify({ kind: 'meishi-to-sheet', version: 1, key: conf.key, cards: batch.map(function (c) { return sheetCardPayload(c, sent[c.id]); }) });
+        return fetch(conf.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
+          .then(function (res) { if (!res.ok) throw new Error('受け口から応答がありません（' + res.status + '）'); return res.json(); })
+          .then(function (r) {
+            if (!r || !r.ok) throw new Error((r && r.error) || '受け口からの返事が読めません');
+            added += r.added || 0; updated += r.updated || 0;
+            batch.forEach(function (c) {
+              var snap = {}; CLASS_FIELDS.forEach(function (f) { snap[f] = c[f] || ''; });
+              sent[c.id] = { at: c.updatedAt || 0, cls: snap };
+            });
+            lsSet(SHEET_SENT_KEY, JSON.stringify(sent));
+          });
+      });
+    });
+    return chain.then(function () {
+      setStatus((opts.prefix ? opts.prefix + '。' : '') + 'スプレッドシートに送りました（新しく ' + added + ' 件、更新 ' + updated + ' 件）');
+    }).catch(function (err) {
+      setStatus((opts.prefix ? opts.prefix + '。' : '') + 'スプレッドシートへ送れませんでした：' + (err && err.message ? err.message : err) + '。電波のよい場所で「スプレッドシートへ送る」を押せば、残りをまとめて送れます');
+    }).then(function () { sheetBusy = false; sheetSendBtn.disabled = false; showSheetState(); });
+  }
+  sheetSendBtn.addEventListener('click', function () {
+    var conf = sheetConf();
+    if (conf.url && conf.key && sheetPending().length === 0 && cards.length) {
+      if (confirm('すべての名刺はもう送ってあります。全 ' + cards.length + ' 件をもう一度送りますか？（スプレッドシートで直した分類は消えません）')) sendToSheet({ all: true });
+      return;
+    }
+    sendToSheet();
+  });
+  document.getElementById('sheetSaveBtn').addEventListener('click', function () {
+    var url = sheetUrlInput.value.trim(), key = sheetKeyInput.value.trim();
+    if (url && !SHEET_URL_RE.test(url)) { alert('受け口のURLは「https://script.google.com/macros/s/」で始まり「/exec」で終わるものを入れてください。'); return; }
+    if (url && key.length < 8) { alert('合言葉は8文字以上にしてください（受け口のコードに書いたものと同じにします）。'); return; }
+    lsSet(SHEET_CONF_KEY, JSON.stringify({ url: url, key: key, auto: sheetAutoChk.checked }));
+    showSheetState();
+    setStatus(url ? 'スプレッドシート連携の設定を保存しました。「つながるか確かめる」で確認できます' : 'スプレッドシート連携の設定を消しました');
+  });
+  document.getElementById('sheetTestBtn').addEventListener('click', function () {
+    var url = sheetUrlInput.value.trim(), key = sheetKeyInput.value.trim();
+    if (!SHEET_URL_RE.test(url)) { setStatus('受け口のURLの形が違います（https://script.google.com/macros/s/……/exec）'); return; }
+    setStatus('受け口につないでいます…');
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'meishi-to-sheet', version: 1, key: key, cards: [] }), redirect: 'follow' })
+      .then(function (res) { return res.json(); })
+      .then(function (r) { setStatus(r && r.ok ? 'つながりました。設定を保存して「スプレッドシートへ送る」を押してください' : 'つながりましたが、受け口が受け付けませんでした：' + ((r && r.error) || '不明')); })
+      .catch(function (err) { setStatus('受け口につながりませんでした。URLと、ウェブアプリのアクセスが「全員」になっているかを確かめてください（' + (err && err.message ? err.message : err) + '）'); });
+  });
 
   // ---- AI社員ダッシュボードへ送る（電話・携帯・メール・住所・写真は含めない） ----
   function dashSent() { try { return JSON.parse(lsGet(DASH_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -3608,8 +3871,10 @@
   }
   if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', openCardFromHash);
 
+  buildClassSelects();
   loadTemplate();
   init().then(function () {
+    showSheetState();
     clearForm();
     render();
     openCardFromHash();
