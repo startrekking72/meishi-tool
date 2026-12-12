@@ -2028,16 +2028,32 @@
   function readVertical(source) {
     var full = { x: 0, y: 0, w: 1, h: 1 };
     var passes = [];
-    var sharp = binarizeCanvas(drawRegion(source, full, 2600, null, 0, 0));
-    return recognizeVert(sharp, '(縦書き 1/2)').then(function (cols) {
-      passes.push(verticalToLines(cols));
-      var soft = drawRegion(source, full, 3000, null, 0, 0);
+    // 名刺が横向きや逆さに写っていることがあるので、そのまま・右回り・左回り・逆さの順に読み、最もよく読めた向きを使う
+    var best = null;
+    function tryQuarter(quarter, label) {
+      var canvas = binarizeCanvas(drawRegion(source, full, 2600, null, quarter, 0));
+      return recognizeVert(canvas, '(縦書き・向きを確認中 ' + label + ')').then(function (cols) {
+        var lines = verticalToLines(cols);
+        var score = orientationScore(lines);
+        if (!best || score > best.score) best = { quarter: quarter, lines: lines, score: score };
+        return score;
+      });
+    }
+    return tryQuarter(0, '1/4').then(function (score) {
+      if (score >= 12) return;
+      return tryQuarter(1, '2/4').then(function () { return tryQuarter(3, '3/4'); }).then(function () {
+        if (best.score < 8) return tryQuarter(2, '4/4');
+      });
+    }).then(function () {
+      passes.push(best.lines);
+      var soft = drawRegion(source, full, 3000, null, best.quarter, 0);
       flattenCanvas(soft, 0.45, 0.45, Math.max(16, Math.round(Math.max(soft.width, soft.height) / 60)));
       return recognizeVert(soft, '(縦書き 2/2)');
     }).then(function (cols) {
       passes.push(verticalToLines(cols));
       var result = combinePasses(passes.map(function (lines) { return parseCardLines(toItems(lines)); }), passes.map(function () { return ''; }), 0);
       result.vertical = true;
+      result.quarter = best.quarter;
       result.vertScore = orientationScore(passes[0]) + orientationScore(passes[1]);
       return result;
     });
