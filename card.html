@@ -102,6 +102,15 @@
   #qrCanvas { width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated; }
   .url { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; margin: 10px 0 14px; }
   [hidden] { display: none !important; }
+  /* 見せる用の表示（card.html?show=1）：名前の下に大きなQRコードだけを出す。読み取った相手のページ（?show なし）はふだんの表示 */
+  .show-qr { display: none; text-align: center; margin: 18px 0 4px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .show-qr canvas { width: 260px; height: 260px; max-width: 100%; image-rendering: pixelated; }
+  .show-qr p { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+  body.show-mode .show-qr { display: block; }
+  body.show-mode .tagline, body.show-mode .activities, body.show-mode .intro, body.show-mode .vitalist,
+  body.show-mode .contact-rows, body.show-mode .actions, body.show-mode .hint, body.show-mode .share-more { display: none !important; }
+  .show-more { display: none; margin-top: 14px; font-size: 14px; color: var(--accent-dark); }
+  body.show-mode .show-more { display: inline-block; }
   /* 読み取った相手には紹介用のQRコードは要らないので、畳んで小さく置く */
   .share-more { padding-top: 14px; padding-bottom: 14px; }
   .share-more summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--accent-dark); list-style-position: inside; }
@@ -117,6 +126,11 @@
       <p class="company" id="pCompany"></p>
       <p class="title" id="pTitle"></p>
       <p class="realname" id="pName"></p>
+    </div>
+    <div class="show-qr" id="showQr">
+      <canvas id="showQrCanvas" width="260" height="260" aria-label="この名刺ページのQRコード"></canvas>
+      <p>スマホのカメラで読み取ってください</p>
+      <a class="show-more" href="./">自己紹介を見る</a>
     </div>
     <p class="tagline" id="pTagline"></p>
     <p class="activities" id="pActivities"></p>
@@ -247,8 +261,10 @@
   addContact('電話', PROFILE.phone, 'tel:' + PROFILE.phone.replace(/[^\d+]/g, ''));
   addContact('メール', PROFILE.email, 'mailto:' + PROFILE.email);
 
-  // このページ自身のURLをQRコードにする
+  // このページ自身のURLをQRコードにする（?show=1 などは付けない＝読み取った相手にはふだんの表示が開く）
   var pageUrl = location.origin + location.pathname;
+  var showMode = /[?&]show(=|&|$)/.test(location.search) || location.hash === '#show';
+  if (showMode) document.body.className += ' show-mode';
   document.getElementById('pageUrl').textContent = pageUrl;
   var canvas = document.getElementById('qrCanvas');
   if (typeof qrcode !== 'undefined') {
@@ -270,8 +286,22 @@
         if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
       }
     }
+    // 見せる用の大きなQRコードにも同じ絵を写す
+    var showCanvas = document.getElementById('showQrCanvas');
+    showCanvas.width = size;
+    showCanvas.height = size;
+    var sctx = showCanvas.getContext('2d');
+    sctx.fillStyle = '#ffffff';
+    sctx.fillRect(0, 0, size, size);
+    sctx.fillStyle = '#000000';
+    for (var r2 = 0; r2 < count; r2++) {
+      for (var c2 = 0; c2 < count; c2++) {
+        if (qr.isDark(r2, c2)) sctx.fillRect((c2 + quiet) * cell, (r2 + quiet) * cell, cell, cell);
+      }
+    }
   } else {
     canvas.hidden = true;
+    document.getElementById('showQrCanvas').hidden = true;
   }
 
   var shareBtn = document.getElementById('shareBtn');
