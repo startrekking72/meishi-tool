@@ -2052,6 +2052,18 @@
         return { text: text, confidence: l.confidence, bbox: { x0: l.bbox.y0, x1: l.bbox.y1, y0: l.bbox.x0, y1: l.bbox.x1 } };
       });
   }
+  // 縦書きの向きを決めるための点数。毛筆風の書体や影のある名刺では、はっきり読める（信頼度60以上の）行がほとんど出ず、
+  // 4つの向きがどれも0点になって最初の向きが選ばれてしまう。信頼度30以上の行の日本語の文字数を、信頼度で重みづけして数える
+  function vertOrientationScore(lines) {
+    var score = 0;
+    lines.forEach(function (l) {
+      if (l.confidence < 30) return;
+      var cjk = (normalizeOcrText(l.text || '').match(new RegExp('[' + CJK + ']', 'g')) || []).length;
+      score += cjk * l.confidence / 100;
+    });
+    return score;
+  }
+
   // 名刺全体を縦書きとして2種類の前処理で読む。結果の形は readCard と同じ
   function readVertical(source) {
     var full = { x: 0, y: 0, w: 1, h: 1 };
@@ -2062,7 +2074,7 @@
       var canvas = binarizeCanvas(drawRegion(source, full, 2600, null, quarter, 0));
       return recognizeVert(canvas, '(縦書き・向きを確認中 ' + label + ')').then(function (cols) {
         var lines = verticalToLines(cols);
-        var score = orientationScore(lines);
+        var score = vertOrientationScore(lines);
         if (!best || score > best.score) best = { quarter: quarter, lines: lines, score: score };
         return score;
       });
