@@ -488,7 +488,7 @@
     <input type="text" id="searchInput" placeholder="氏名・会社名・役職・交流会名・メモなどで検索">
     <label class="check-row">
       <input type="checkbox" id="unsentOnly">
-      お礼メールの下書きをまだ開いていない名刺だけ表示
+      お礼の連絡（メール・SMS）をまだ作成していない名刺だけ表示
     </label>
   </div>
 
@@ -581,6 +581,21 @@
         <button id="mailCopyBtn">本文をコピー</button>
         <button id="mailCloseBtn">閉じる</button>
       </div>
+      <details class="panel details-panel" id="smsBox" style="margin:14px 0 0; padding:12px;">
+        <summary>メールが届かない・アドレスがないとき：SMSで送る</summary>
+        <div class="field full" style="margin-top:10px;">
+          <label>宛先（携帯電話番号）</label>
+          <input type="tel" id="smsToOut" placeholder="090-1234-5678">
+        </div>
+        <div class="field full">
+          <label>本文（SMSは短めがおすすめです）</label>
+          <textarea id="smsBodyOut" rows="6"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" id="smsOpenBtn">SMS（メッセージ）の作成画面を開く</button>
+        </div>
+        <div class="hint">「メッセージ」アプリの作成画面が、宛先と本文が入った状態で開くだけです。このツールが送信することはありません。送信はメッセージアプリでご自身の操作で行ってください。宛先は携帯電話番号（070・080・090で始まる番号）にしてください。</div>
+      </details>
       <div class="hint">このツールがメールを送信することはありません。「下書きを開く」を押すと、宛先・件名・本文が入った作成画面が開くだけです。送信はメールアプリ側でご自身の操作で行ってください。「メールアプリで下書きを開く」は端末の既定のメールアプリ、「Gmail（ブラウザ）」はブラウザ版Gmailの作成画面を開きます。「Gmail（ブラウザ）」は送信元のアカウントを指定して開きます（そのブラウザで送信元のアカウントにログインしている必要があります）。「メールアプリ」は仕組み上、送信元を指定できないため、アプリ側で差出人を切り替えてください。iPhoneの「メール」アプリに送信元のアカウントを追加できない場合は、「Gmailアプリで下書きを開く」を使い、Gmailアプリの作成画面で「From」を送信元に切り替えてください。</div>
     </div>
   </div>
@@ -631,6 +646,10 @@
       '{sender}'
   };
   var mailTemplate = Object.assign({}, DEFAULT_TEMPLATE);
+  // お礼SMSの文面。SMSは長いと分割されたり読みにくくなったりするので、メールより短くし、署名は入れない
+  var SMS_TEMPLATE = '{salutation}\n' +
+    '先日[[、{eventName}にて]]名刺交換をさせていただき、誠にありがとうございました。[[{myName}です。]]\n' +
+    '今後ともどうぞよろしくお願いいたします。';
 
   var status = document.getElementById('status');
   var cardList = document.getElementById('cardList');
@@ -682,6 +701,10 @@
   var mailSaveBtn = document.getElementById('mailSaveBtn');
   var mailRegenBtn = document.getElementById('mailRegenBtn');
   var mailCopyBtn = document.getElementById('mailCopyBtn');
+  var smsBox = document.getElementById('smsBox');
+  var smsToOut = document.getElementById('smsToOut');
+  var smsBodyOut = document.getElementById('smsBodyOut');
+  var smsOpenBtn = document.getElementById('smsOpenBtn');
   var mailCloseBtn = document.getElementById('mailCloseBtn');
   var currentMailCard = null;
 
@@ -937,6 +960,10 @@
     mailToOut.value = card.mailTo || card.email || '';
     mailSubjectOut.value = card.mailSubject || fillTemplate(mailTemplate.subject, card);
     mailBodyOut.value = card.mailBody || fillTemplate(mailTemplate.body, card);
+    smsToOut.value = card.smsTo || card.mobile || '';
+    smsBodyOut.value = card.smsBody || fillTemplate(SMS_TEMPLATE, card);
+    // メールアドレスがなく携帯電話番号がある名刺では、SMSの欄を最初から開いておく
+    smsBox.open = !card.email && !!card.mobile;
     setMailConfirmed(false);
     mailModal.classList.add('show');
   }
@@ -1029,6 +1056,27 @@
   mailCloseBtn.addEventListener('click', closeMailModal);
   mailModal.addEventListener('click', function (e) {
     if (e.target === mailModal) closeMailModal();
+  });
+
+  // SMS（メッセージ）の作成画面を、宛先と本文を入れて開く。送信はメッセージアプリで本人が行う
+  smsOpenBtn.addEventListener('click', function () {
+    if (!currentMailCard) return;
+    var raw = smsToOut.value.trim();
+    var digits = raw.replace(/[^\d+]/g, '');
+    var national = digits.charAt(0) === '+' ? '0' + digits.replace(/^\+81/, '') : digits;
+    if (!/^0\d{9,10}$/.test(national)) {
+      alert('宛先の携帯電話番号を確認してください。');
+      smsToOut.focus();
+      return;
+    }
+    if (!/^0[789]0\d{8}$/.test(national) &&
+      !confirm('この番号は携帯電話番号（070・080・090で始まる11桁）ではないようです。固定電話にはSMSを送れないことがあります。このまま作成画面を開きますか？')) return;
+    var body = smsBodyOut.value;
+    if (!confirm('SMSの作成画面を開きます（送信はしません）。\n\n宛先：' + raw + '\n\n本文を確認してから、メッセージアプリで送信してください。')) return;
+    // 画面がメッセージアプリに切り替わる前に保存を始めておく
+    saveMailDraft({ smsTo: raw, smsBody: body, smsOpenedAt: Date.now() }, 'SMSの作成画面を開きました（送信はメッセージアプリで行ってください）');
+    // iPhone は「sms:番号&body=」、Android などは「sms:番号?body=」で本文を渡す
+    window.location.href = 'sms:' + digits + (isIos ? '&' : '?') + 'body=' + encodeURIComponent(body);
   });
 
   mailCopyBtn.addEventListener('click', function () {
@@ -3386,7 +3434,7 @@
       });
     }
     if (unsentOnly.checked) {
-      list = list.filter(function (c) { return !c.mailOpenedAt; });
+      list = list.filter(function (c) { return !c.mailOpenedAt && !c.smsOpenedAt; });
     }
 
     var events = [];
@@ -3415,6 +3463,7 @@
       var badge = c.mailOpenedAt
         ? '<span class="badge done">お礼メール下書き済み ' + esc(formatStamp(c.mailOpenedAt)) + '</span>'
         : (c.mailBody ? '<span class="badge">お礼メール文面を保存済み（未作成）</span>' : '');
+      if (c.smsOpenedAt) badge += '<span class="badge done">お礼SMS作成済み ' + esc(formatStamp(c.smsOpenedAt)) + '</span>';
       return '<div class="card" data-id="' + esc(c.id) + '">' +
         '<div class="card-top">' +
         thumb +
@@ -3680,6 +3729,10 @@
           };
           if (item.building) card.building = item.building;
           if (item.url) card.url = item.url;
+          // お礼SMSの記録（SMSを使った名刺だけが持っている）
+          if (item.smsTo) card.smsTo = item.smsTo;
+          if (item.smsBody) card.smsBody = item.smsBody;
+          if (item.smsOpenedAt) card.smsOpenedAt = item.smsOpenedAt;
           // 裏面の写真は、ある名刺だけ持たせる（片面だけの名刺は従来と同じ形）
           if (item.photoBack) {
             card.photoBack = item.photoBack;
