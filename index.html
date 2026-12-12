@@ -2739,11 +2739,17 @@
   function readCard(img) {
     var vertMode = document.getElementById('vertMode');
     if (vertMode && vertMode.checked) return readVertical(img);
+    // 自動入力できた項目の数（縦書きと横書きのどちらが多く読めたかを比べる）
+    function filled(r) {
+      return ['name', 'company', 'title', 'phone', 'mobile', 'email', 'address'].filter(function (f) { return r && r[f]; }).length;
+    }
     return readHorizontal(img).then(function (result) {
-      // 横書きとしてほとんど読めなかったときは、縦書きとしても読んでみて、多く読めた方を使う
-      if (!result.weak) return result;
+      // 横書きとしてほとんど読めなかったとき、または項目が1つも入らなかったときは、縦書きとしても読んでみて、多く読めた方を使う
+      // （縦書きの名刺は、写真を横に回すと横書きとして「それなりに読めた」と判断されることがある）
+      if (!result.weak && filled(result) > 0) return result;
       return readVertical(img).then(function (v) {
-        return v.vertScore > result.weakScore ? v : result;
+        if (filled(v) !== filled(result)) return filled(v) > filled(result) ? v : result;
+        return v.vertScore > (result.weak ? result.weakScore : orientationScore([])) ? v : result;
       }, function () { return result; });
     });
   }
