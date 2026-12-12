@@ -392,6 +392,18 @@ const CASES = [
       return { name: r.name, company: r.company, title: r.title, phone: r.phone, mobile: r.mobile, address: r.address };
     },
     expect: { name: '山田太郎', company: '株式会社三和商店', title: '代表取締役', phone: '03-1234-5678', mobile: '090-1111-2222', address: '〒100-0001 東京都千代田区千代田1-2-3' } },
+  { group: '12 縦書き', name: '縦書きの番号の区切りの縦棒を「1」「I」「|」、〇を「O」と読んだ列 → 区切りと0に戻して、〒・番地・電話・携帯を入れる。「国道六号沿」は氏名にしない', type: 'improve',
+    run: function (env) {
+      const col = function (t, x, w) { return { text: t, confidence: 88, bbox: { x0: x, x1: x + w, y0: 100, y1: 1500 } }; };
+      const cols = [col('株式 会社 佐 久 商 店', 800, 90), col('代表 取締 役', 650, 40), col('佐 久 孝 之', 540, 130),
+        col('〒 三 一 五 I O O 五 六', 470, 30), col('茨 城 県 か す み が う ら 市 上 稲 吉 一 九 O 四 1 一', 420, 30), col('国 道 六 号 沿', 370, 30),
+        col('電 話 〇 二 九 九 | 五 九 1 四 五 八 八', 330, 30), col('携 帯 〇 九 〇 1 二 二 八 八 ! 四 七 一 二', 250, 30)];
+      const lines = env.ev('verticalToLines')(cols);
+      const items = env.ev('toItems')(lines);
+      const r = env.ev('combinePasses')([env.ev('parseCardLines')(items), env.ev('parseCardLines')(items)], ['', ''], 0);
+      return { name: r.name, phone: r.phone, mobile: r.mobile, address: r.address };
+    },
+    expect: { name: '佐久孝之', phone: '0299-59-4588', mobile: '090-2288-4712', address: '〒315-0056 茨城県かすみがうら市上稲吉1904-1' } },
   { group: '既存機能', name: '保存前の形式チェック（桁数・携帯の先頭・郵便番号と都道府県）', type: 'keep',
     run: function (env) {
       const f = env.ev('checkFormats');
