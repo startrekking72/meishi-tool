@@ -573,6 +573,7 @@
       <div class="form-actions">
         <button class="btn-primary" id="mailOpenBtn" disabled>メールアプリで下書きを開く</button>
         <button id="mailGmailBtn" disabled>Gmail（ブラウザ）で下書きを開く</button>
+        <button id="mailGmailAppBtn" disabled style="display:none;">Gmailアプリで下書きを開く</button>
       </div>
       <div class="form-actions">
         <button id="mailSaveBtn">文面を保存</button>
@@ -580,7 +581,7 @@
         <button id="mailCopyBtn">本文をコピー</button>
         <button id="mailCloseBtn">閉じる</button>
       </div>
-      <div class="hint">このツールがメールを送信することはありません。「下書きを開く」を押すと、宛先・件名・本文が入った作成画面が開くだけです。送信はメールアプリ側でご自身の操作で行ってください。「メールアプリで下書きを開く」は端末の既定のメールアプリ、「Gmail（ブラウザ）」はブラウザ版Gmailの作成画面を開きます。「Gmail（ブラウザ）」は送信元のアカウントを指定して開きます（そのブラウザで送信元のアカウントにログインしている必要があります）。「メールアプリ」は仕組み上、送信元を指定できないため、アプリ側で差出人を切り替えてください。</div>
+      <div class="hint">このツールがメールを送信することはありません。「下書きを開く」を押すと、宛先・件名・本文が入った作成画面が開くだけです。送信はメールアプリ側でご自身の操作で行ってください。「メールアプリで下書きを開く」は端末の既定のメールアプリ、「Gmail（ブラウザ）」はブラウザ版Gmailの作成画面を開きます。「Gmail（ブラウザ）」は送信元のアカウントを指定して開きます（そのブラウザで送信元のアカウントにログインしている必要があります）。「メールアプリ」は仕組み上、送信元を指定できないため、アプリ側で差出人を切り替えてください。iPhoneの「メール」アプリに送信元のアカウントを追加できない場合は、「Gmailアプリで下書きを開く」を使い、Gmailアプリの作成画面で「From」を送信元に切り替えてください。</div>
     </div>
   </div>
   <div class="hint">
@@ -677,6 +678,7 @@
   var mailConfirmChk = document.getElementById('mailConfirmChk');
   var mailOpenBtn = document.getElementById('mailOpenBtn');
   var mailGmailBtn = document.getElementById('mailGmailBtn');
+  var mailGmailAppBtn = document.getElementById('mailGmailAppBtn');
   var mailSaveBtn = document.getElementById('mailSaveBtn');
   var mailRegenBtn = document.getElementById('mailRegenBtn');
   var mailCopyBtn = document.getElementById('mailCopyBtn');
@@ -905,6 +907,13 @@
         '&body=' + encodeURIComponent(draft.body);
     },
     // authuser で送信元のアカウントの作成画面を開く（そのアカウントでログインしていなければ、ログイン画面かアカウント選択になる）
+    // iPhoneのGmailアプリの作成画面を開く。送信元はGmailアプリで最後に使っていたアカウントになるので、
+    // 作成画面の「From」で切り替えてもらう（iPhoneの「メール」アプリに送信元のアカウントを追加できないとき用）
+    gmailApp: function (draft) {
+      window.location.href = 'googlegmail://co?to=' + encodeURIComponent(draft.to) +
+        '&subject=' + encodeURIComponent(draft.subject) +
+        '&body=' + encodeURIComponent(draft.body);
+    },
     gmailWeb: function (draft) {
       window.open('https://mail.google.com/mail/?authuser=' + encodeURIComponent(draft.from) +
         '&view=cm&fs=1&to=' + encodeURIComponent(draft.to) +
@@ -917,11 +926,14 @@
     mailConfirmChk.checked = checked;
     mailOpenBtn.disabled = !checked;
     mailGmailBtn.disabled = !checked;
+    mailGmailAppBtn.disabled = !checked;
   }
 
   function openMailModal(card) {
     currentMailCard = card;
     mailFromOut.value = MAIL_FROM;
+    // Gmailアプリを直接開く仕組みはiPhone向けのものなので、iPhone・iPadのときだけボタンを出す
+    mailGmailAppBtn.style.display = isIos ? '' : 'none';
     mailToOut.value = card.mailTo || card.email || '';
     mailSubjectOut.value = card.mailSubject || fillTemplate(mailTemplate.subject, card);
     mailBodyOut.value = card.mailBody || fillTemplate(mailTemplate.body, card);
@@ -971,6 +983,10 @@
       lines.push('Gmailをこの送信元のアカウントで開きます。');
       lines.push('作成画面の「From（差出人）」が ' + MAIL_FROM + ' になっているか、送信前に確認してください。');
       lines.push('別のアカウントやログイン画面が開いた場合は、' + MAIL_FROM + ' に切り替えてから送信してください。');
+    } else if (channel === 'gmailApp') {
+      lines.push('Gmailアプリの作成画面を開きます（Gmailアプリで最後に使っていたアカウントが差出人になります）。');
+      lines.push('「From」をタップして ' + MAIL_FROM + ' に切り替えてから送信してください。');
+      lines.push('候補に ' + MAIL_FROM + ' がなければ、Gmailアプリにそのアカウントを追加してください。');
     } else {
       lines.push('メールアプリには送信元を自動で指定できません（アプリの既定のアカウントで作成画面が開きます）。');
       lines.push('差出人が ' + MAIL_FROM + ' でなければ、アプリ側で差出人を切り替えてから送信してください。');
@@ -1001,6 +1017,7 @@
   });
   mailOpenBtn.addEventListener('click', function () { openDraft('mailto'); });
   mailGmailBtn.addEventListener('click', function () { openDraft('gmailWeb'); });
+  mailGmailAppBtn.addEventListener('click', function () { openDraft('gmailApp'); });
   mailSaveBtn.addEventListener('click', function () { saveMailDraft(null, 'メールの文面を保存しました'); });
   mailRegenBtn.addEventListener('click', function () {
     if (!currentMailCard) return;
