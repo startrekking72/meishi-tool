@@ -102,6 +102,10 @@
   #qrCanvas { width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated; }
   .url { font-size: 12px; color: var(--sub); overflow-wrap: anywhere; margin: 10px 0 14px; }
   [hidden] { display: none !important; }
+  /* 読み取った相手には紹介用のQRコードは要らないので、畳んで小さく置く */
+  .share-more { padding-top: 14px; padding-bottom: 14px; }
+  .share-more summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--accent-dark); list-style-position: inside; }
+  .share-more[open] summary { margin-bottom: 14px; }
 </style>
 </head>
 <body>
@@ -151,12 +155,12 @@
   </div>
   <p class="hint">「連絡先に保存する」を押すと連絡先ファイル（vCard）が開きます。iPhoneは表示された画面で「新規連絡先を作成」、Androidはダウンロードしたファイルを開いて保存してください。</p>
 
-  <section class="panel share" style="margin-top:20px;">
-    <h2>この名刺を共有</h2>
+  <details class="panel share share-more" style="margin-top:20px;">
+    <summary>この名刺をほかの方に紹介する</summary>
     <canvas id="qrCanvas" width="220" height="220" aria-label="この名刺ページのQRコード"></canvas>
     <div class="url" id="pageUrl"></div>
     <button class="btn" id="shareBtn" type="button" style="width:100%;">URLを共有・コピー</button>
-  </section>
+  </details>
 </main>
 
 <script src="qrcode.js"></script>
