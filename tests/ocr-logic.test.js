@@ -380,6 +380,18 @@ const CASES = [
     },
     expect: ['お世話になっております。\n先日、虎ノ門にて名刺交換をさせていただきました西川 尚です。\nその節は誠にありがとうございました。',
              'お世話になっております。\n先日、名刺交換をさせていただきました西川 尚です。\nその節は誠にありがとうございました。'] },
+  { group: '12 縦書き', name: '縦書きの名刺 → 右の列から読み、漢数字の番号（〒・電話・携帯・番地）を算用数字に直して各項目に入れる。社名の漢数字は直さない', type: 'improve',
+    run: function (env) {
+      const col = function (t, x, w) { return { text: t, confidence: 88, bbox: { x0: x, x1: x + w, y0: 100, y1: 1500 } }; };
+      const cols = [col('株式 会社 三 和 商 店', 800, 90), col('代表 取締 役', 650, 40), col('山 田 太 郎', 540, 130),
+        col('〒 一 〇 〇 ー 〇 〇 〇 一 東 京 都 千 代 田 区 千 代 田 一 ー 二 ー 三', 420, 30),
+        col('電 話 〇 三 ー 一 二 三 四 ー 五 六 七 八', 330, 30), col('携 帯 〇 九 〇 ー 一 一 一 一 ー 二 二 二 二', 250, 30)];
+      const lines = env.ev('verticalToLines')(cols);
+      const items = env.ev('toItems')(lines);
+      const r = env.ev('combinePasses')([env.ev('parseCardLines')(items), env.ev('parseCardLines')(items)], ['', ''], 0);
+      return { name: r.name, company: r.company, title: r.title, phone: r.phone, mobile: r.mobile, address: r.address };
+    },
+    expect: { name: '山田太郎', company: '株式会社三和商店', title: '代表取締役', phone: '03-1234-5678', mobile: '090-1111-2222', address: '〒100-0001 東京都千代田区千代田1-2-3' } },
   { group: '既存機能', name: '保存前の形式チェック（桁数・携帯の先頭・郵便番号と都道府県）', type: 'keep',
     run: function (env) {
       const f = env.ev('checkFormats');

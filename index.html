@@ -360,6 +360,7 @@
             <button type="button" class="btn-primary" id="ocrBtn">写真から自動読み取り（OCR）</button>
             <button type="button" id="cornerBtn">四隅を合わせて補正（斜めに写ったとき）</button>
           </div>
+          <label class="hint" style="display:flex; align-items:center; gap:8px; margin-top:8px; cursor:pointer;"><input type="checkbox" id="vertMode" style="width:20px; height:20px;">縦書きの名刺（チェックすると縦書きとして読み取ります。横書きで読めなかったときも自動で試します）</label>
           <div id="ocrResultWrap" style="display:none;">
             <div class="hint" id="ocrResultHint"></div>
             <button type="button" class="btn-small" id="swapDeptTitleBtn" style="margin-top:6px;">部署と役職の内容を入れ替える</button>
@@ -1971,6 +1972,66 @@
     });
   }
 
+  // ---- 縦書きの名刺 ----
+  // 縦書き用の読み取りデータ（jpn_vert）で読む。'5'＝縦に並んだ文字のまとまりとして読む
+  var ocrVertWorker = null;
+  function getVertWorker() {
+    if (ocrVertWorker) return Promise.resolve(ocrVertWorker);
+    return loadTesseract().then(function () {
+      return Tesseract.createWorker('jpn_vert', 1, {
+        logger: function (m) {
+          if (m && m.status === 'recognizing text') {
+            ocrBtn.textContent = '読み取り中… ' + ocrSidePrefix + ocrStage + ' ' + Math.round((m.progress || 0) * 100) + '%';
+          }
+        }
+      });
+    }).then(function (worker) { ocrVertWorker = worker; return worker; });
+  }
+  function recognizeVert(canvas, stage) {
+    ocrStage = stage;
+    return getVertWorker().then(function (worker) {
+      return worker.setParameters({ tessedit_pageseg_mode: '5' }).then(function () { return worker.recognize(canvas); });
+    }).then(function (result) { return (result && result.data && result.data.lines) || []; });
+  }
+  // 縦書きの番号（〇二九九ー五九ー四四八八、〒三一五ー〇〇五六、一九〇四ー一）を算用数字に直す。
+  // 漢数字が4つ以上つながる部分と、区切り記号をはさむ番地だけを直すので、氏名や社名の「一」「三」などはそのまま残る
+  var KANJI_DIGITS = { '〇': '0', '○': '0', '零': '0', '一': '1', '二': '2', '三': '3', '四': '4', '五': '5', '六': '6', '七': '7', '八': '8', '九': '9' };
+  function kanjiNumbersToDigits(text) {
+    return text.replace(/[〇○零一二三四五六七八九0-9][〇○零一二三四五六七八九0-9ー－\-—―‐−｜|\s]*[〇○零一二三四五六七八九0-9]/g, function (run) {
+      var digits = run.replace(/[^〇○零一二三四五六七八九0-9]/g, '');
+      // 4つ以上つながる番号か、「一ー二ー三」のように区切り記号をはさむ番地だけを直す
+      if (digits.length < 4 && !/[〇○零一二三四五六七八九0-9]\s*[ー－\-—―‐−｜|]\s*[〇○零一二三四五六七八九0-9]/.test(run)) return run;
+      return run.replace(/\s+/g, '').replace(/[〇○零一二三四五六七八九]/g, function (c) { return KANJI_DIGITS[c]; }).replace(/[ー－—―‐−｜|]+/g, '-');
+    });
+  }
+  // 縦の1列を横書きの1行と同じ形にする。文字の大きさ（行の高さ）は列の幅、並びは右の列から
+  function verticalToLines(cols) {
+    return cols.filter(function (l) { return l && l.bbox && l.text; })
+      .sort(function (a, b) { return b.bbox.x0 - a.bbox.x0; })
+      .map(function (l) {
+        var text = squeezeJa(kanjiNumbersToDigits(squeezeJa(normalizeOcrText(l.text))));
+        return { text: text, confidence: l.confidence, bbox: { x0: l.bbox.y0, x1: l.bbox.y1, y0: l.bbox.x0, y1: l.bbox.x1 } };
+      });
+  }
+  // 名刺全体を縦書きとして2種類の前処理で読む。結果の形は readCard と同じ
+  function readVertical(source) {
+    var full = { x: 0, y: 0, w: 1, h: 1 };
+    var passes = [];
+    var sharp = binarizeCanvas(drawRegion(source, full, 2600, null, 0, 0));
+    return recognizeVert(sharp, '(縦書き 1/2)').then(function (cols) {
+      passes.push(verticalToLines(cols));
+      var soft = drawRegion(source, full, 3000, null, 0, 0);
+      flattenCanvas(soft, 0.45, 0.45, Math.max(16, Math.round(Math.max(soft.width, soft.height) / 60)));
+      return recognizeVert(soft, '(縦書き 2/2)');
+    }).then(function (cols) {
+      passes.push(verticalToLines(cols));
+      var result = combinePasses(passes.map(function (lines) { return parseCardLines(toItems(lines)); }), passes.map(function () { return ''; }), 0);
+      result.vertical = true;
+      result.vertScore = orientationScore(passes[0]) + orientationScore(passes[1]);
+      return result;
+    });
+  }
+
   // side を省くと、いま選んでいる面の写真
   function loadOcrSource(side) {
     side = side || activeSide;
@@ -2665,7 +2726,20 @@
 
   // 傾きと向きを合わせて全体を読み、文字のある範囲だけを大きく写して、前処理を変えながら読み直す
   function readCard(img) {
+    var vertMode = document.getElementById('vertMode');
+    if (vertMode && vertMode.checked) return readVertical(img);
+    return readHorizontal(img).then(function (result) {
+      // 横書きとしてほとんど読めなかったときは、縦書きとしても読んでみて、多く読めた方を使う
+      if (!result.weak) return result;
+      return readVertical(img).then(function (v) {
+        return v.vertScore > result.weakScore ? v : result;
+      }, function () { return result; });
+    });
+  }
+
+  function readHorizontal(img) {
     var full = { x: 0, y: 0, w: 1, h: 1 };
+    var weakScore = null;
     var source = img;
     var quarter = 0;
     var passes = [];
@@ -2717,6 +2791,7 @@
       return findOrientation(source);
     }).then(function (found) {
       quarter = found.quarter;
+      if (found.score < 8) weakScore = found.score;
       return readClose(found.canvas, includeBands(findTextRegion(found.lines, found.canvas.width, found.canvas.height), found.bands));
     }).then(function () {
       // メールの行は、3種類の画像それぞれで読み直す。その画像ではメールの行を見つけられなかった場合は、
@@ -2728,7 +2803,9 @@
         return chain.then(function () { return rereadEmailLine(shots[i], boxes[i] || anyBox); }).then(function (email) { rereads.push(email); });
       }, Promise.resolve()).then(function () { return rereads; });
     }).then(function (rereads) {
-      return combinePasses(passes.map(function (lines) { return parseCardLines(toItems(lines)); }), rereads, quarter);
+      var result = combinePasses(passes.map(function (lines) { return parseCardLines(toItems(lines)); }), rereads, quarter);
+      if (weakScore !== null) { result.weak = true; result.weakScore = weakScore; }
+      return result;
     });
   }
 
