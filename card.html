@@ -109,6 +109,8 @@
   body.show-mode .show-qr { display: block; }
   body.show-mode .tagline, body.show-mode .activities, body.show-mode .intro, body.show-mode .vitalist,
   body.show-mode .contact-rows, body.show-mode .actions, body.show-mode .hint, body.show-mode .share-more { display: none !important; }
+  /* 見せる用の画面から「自己紹介を見る」で来たときだけ出す戻りボタン（ホーム画面のアイコンから開くと戻るボタンがないため） */
+  .back-to-qr { display: inline-block; margin: 0 0 12px; padding: 10px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--accent-dark); font-size: 14px; font-weight: 700; text-decoration: none; }
   .show-more { display: none; margin-top: 14px; font-size: 14px; color: var(--accent-dark); }
   body.show-mode .show-more { display: inline-block; }
   /* 読み取った相手には紹介用のQRコードは要らないので、畳んで小さく置く */
@@ -119,6 +121,7 @@
 </head>
 <body>
 <main>
+  <a class="back-to-qr" id="backToQr" href="card.html?show=1" hidden>← QRコードに戻る</a>
   <section class="panel">
     <p class="handle-label" id="pHandleLabel">Chatwork名</p>
     <h1 id="pHandle"></h1>
@@ -130,7 +133,7 @@
     <div class="show-qr" id="showQr">
       <canvas id="showQrCanvas" width="260" height="260" aria-label="この名刺ページのQRコード"></canvas>
       <p>スマホのカメラで読み取ってください</p>
-      <a class="show-more" href="card.html">自己紹介を見る</a>
+      <a class="show-more" href="card.html?from=show">自己紹介を見る</a>
     </div>
     <p class="tagline" id="pTagline"></p>
     <p class="activities" id="pActivities"></p>
@@ -265,6 +268,7 @@
   var pageUrl = location.origin + location.pathname;
   var showMode = /[?&]show(=|&|$)/.test(location.search) || location.hash === '#show';
   if (showMode) document.body.className += ' show-mode';
+  if (/[?&]from=show(&|$)/.test(location.search)) document.getElementById('backToQr').hidden = false;
   document.getElementById('pageUrl').textContent = pageUrl;
   var canvas = document.getElementById('qrCanvas');
   if (typeof qrcode !== 'undefined') {
