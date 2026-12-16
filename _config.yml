@@ -1,4 +1,6 @@
 # GitHub Pages（Jekyll）の設定。
-# tests フォルダはリポジトリには置くが、公開サイトには含めない。
+# tests フォルダと、AIへの決まりのファイルはリポジトリには置くが、公開サイトには含めない。
 exclude:
   - tests
+  - AGENTS.md
+  - CLAUDE.md

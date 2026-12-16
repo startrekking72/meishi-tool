@@ -1,0 +1,33 @@
+name: 作業の依頼
+description: Claude（または Codex）にやってほしいこと
+labels: ["claude"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: やりたいこと
+      description: 何をどう変えたいか。使う人から見た言葉で。
+      placeholder: 例）名刺一覧で、会社名でも並べ替えられるようにしたい
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完成の目安
+      description: これができたら完成、と言えること
+      placeholder: 例）並べ替えのボタンに「会社名」があり、押すと五十音順になる
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 触ってよい範囲・触らないでほしいところ
+      placeholder: 例）index.html だけ。保存データの形は変えない
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: 急ぎ具合
+      options:
+        - ふつう
+        - 急ぎ
+        - いつでもよい
