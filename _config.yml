@@ -1,5 +1,7 @@
 # GitHub Pages（Jekyll）の設定。
-# tests と apps-script（スプレッドシート側に貼るコード）はリポジトリには置くが、公開サイトには含めない。
+# tests、apps-script（スプレッドシート側に貼るコード）、AIへの決まりのファイルはリポジトリには置くが、公開サイトには含めない。
 exclude:
   - tests
   - apps-script
+  - AGENTS.md
+  - CLAUDE.md
