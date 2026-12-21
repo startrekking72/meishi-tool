@@ -5,6 +5,5 @@ Closes #
 変更後:
 
 ## 確かめたこと
-- [ ] `node tests/ocr-logic.test.js`
-- [ ] `node tests/vcard.test.js`
+- [ ] `tests` フォルダのテストをすべて実行（`for t in tests/*.test.js; do node "$t"; done`）
 - [ ] 画面の変化（スマホでどう見えるか）:

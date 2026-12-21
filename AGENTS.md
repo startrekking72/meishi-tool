@@ -32,7 +32,8 @@
 4. しようさんが PR を見て、よければマージする。マージすると公開サイトに出る。
 
 ## 確かめ方
-- 変更後は必ず次を通す: `node tests/ocr-logic.test.js` と `node tests/vcard.test.js`
+- 変更後は必ず `tests` フォルダのテストをすべて通す: `for t in tests/*.test.js; do node "$t" || exit 1; done`
+- `tests/ocr-logic.test.js` は古いコミットと比べるので、浅い clone では `git fetch --depth=200 origin main` をしてから動かす。
 - 画面を変えたときは、PR 本文に「スマホで何が変わって見えるか」を書く。
 
 ## PR の書き方
